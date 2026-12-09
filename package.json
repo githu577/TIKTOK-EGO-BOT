@@ -1,0 +1,12 @@
+{
+  "name": "tiktok-goat-bot",
+  "version": "1.0.0",
+  "description": "TikTok Goat Bot - Hamim Developer",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
