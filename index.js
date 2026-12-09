@@ -1,9 +1,8 @@
 
 const express = require("express");
-const { baby } = require("./baby");
+const { onChat } = require("./baby");
 
 const app = express();
-
 app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
@@ -30,20 +29,16 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    const reply = await baby({
+    const reply = await onChat({
       message,
       userID,
       userName
     });
 
     res.json({ reply });
-
   } catch (error) {
     console.error(error);
-
-    res.status(500).json({
-      error: "AI response failed"
-    });
+    res.status(500).json({ error: "AI response failed" });
   }
 });
 
