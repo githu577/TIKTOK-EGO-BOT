@@ -4,48 +4,56 @@ const botConfig = require("./config");
 
 const config = {
   name: "baby",
-  version: "1.0.1",
+  version: "1.1.0",
   author: "Hamim Developer",
-  description: "EGO AI Conversation System",
+  description: "EGO AI Advanced Memory System",
   category: "ai"
 };
 
+// User-wise conversation memory
 const conversations = new Map();
 
 const SYSTEM_PROMPT = `
 Your name is ${botConfig.nickName}.
-You are a friendly AI chatbot.
+You are EGO, a friendly AI chatbot.
 Developer: ${botConfig.developer}.
-Talk naturally in Bangla, Banglish and English.
-Give short, friendly replies.
-Never claim to be a real human.
+
+Rules:
+- Talk naturally in Bangla, Banglish and English.
+- Give short, friendly and meaningful replies.
+- Remember previous messages in the current conversation.
+- Understand context before answering.
+- Never claim to be a real human.
+- Never invent personal information.
 `;
 
 async function onChat({ message, userID, userName }) {
-  if (!botConfig.ai.enabled) return "AI এখন বন্ধ আছে।";
+  if (!botConfig.ai.enabled) return "EGO AI এখন বন্ধ আছে।";
   if (!message || !userID) return null;
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return "GROQ_API_KEY পাওয়া যায়নি!";
 
-  const history = conversations.get(userID) || [];
+  const id = String(userID);
+  const history = conversations.get(id) || [];
 
-  history.push({
-    role: "user",
-    content: `${userName || "Friend"}: ${message}`
-  });
+  const messages = [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...history,
+    {
+      role: "user",
+      content: `${userName || "Friend"}: ${String(message)}`
+    }
+  ];
 
   try {
     const response = await axios.post(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         model: botConfig.ai.model,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          ...history.slice(-12)
-        ],
-        temperature: 0.85,
-        max_tokens: 250
+        messages: messages.slice(-13),
+        temperature: 0.8,
+        max_tokens: 300
       },
       {
         headers: {
@@ -56,12 +64,17 @@ async function onChat({ message, userID, userName }) {
       }
     );
 
-    const reply = response.data.choices?.[0]?.message?.content;
+    const reply =
+      response.data.choices?.[0]?.message?.content?.trim();
 
-    if (!reply) throw new Error("Groq returned an empty reply");
+    if (!reply) throw new Error("Empty AI response");
 
-    history.push({ role: "assistant", content: reply });
-    conversations.set(userID, history.slice(-12));
+    history.push(
+      { role: "user", content: String(message) },
+      { role: "assistant", content: reply }
+    );
+
+    conversations.set(id, history.slice(-12));
 
     return reply;
 
@@ -76,7 +89,17 @@ async function onChat({ message, userID, userName }) {
 }
 
 function clearHistory(userID) {
-  conversations.delete(userID);
+  conversations.delete(String(userID));
+  return true;
 }
 
-module.exports = { config, onChat, clearHistory };
+function getHistory(userID) {
+  return conversations.get(String(userID)) || [];
+}
+
+module.exports = {
+  config,
+  onChat,
+  clearHistory,
+  getHistory
+};
