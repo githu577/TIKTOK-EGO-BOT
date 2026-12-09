@@ -1,12 +1,14 @@
 
 const express = require("express");
 const { onChat } = require("./baby");
+const { processMessage } = require("./messageHandler");
 const config = require("./config");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// CORS
+app.use(express.json({ limit: "1mb" }));
+
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -19,25 +21,19 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: "1mb" }));
-
-// HOME
 app.get("/", (req, res) => {
   res.send(`🔥 ${config.botName} ONLINE | ${config.developer}`);
 });
 
-// STATUS
 app.get("/status", (req, res) => {
   res.json({
     name: config.botName,
-    nickname: config.nickName,
     status: "ONLINE",
     ai: config.ai.enabled ? "ON" : "OFF",
     developer: config.developer
   });
 });
 
-// AI CHAT
 app.post("/chat", async (req, res) => {
   try {
     const { message, userID, userName } = req.body || {};
@@ -49,35 +45,24 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    if (!config.ai.enabled) {
-      return res.json({
-        success: false,
-        reply: "EGO AI is currently OFF."
-      });
-    }
-
     const reply = await onChat({
       message: String(message),
       userID: String(userID),
-      userName: userName || "Friend"
+      userName
     });
 
-    return res.json({
-      success: true,
-      reply
-    });
-
+    res.json({ success: Boolean(reply), reply });
   } catch (error) {
-    console.error("[EGO ERROR]", error.message);
-
-    return res.status(500).json({
-      success: false,
-      error: "AI response failed"
-    });
+    console.error(error.message);
+    res.status(500).json({ success: false });
   }
 });
 
-// SERVER
+app.post("/message", async (req, res) => {
+  const result = await processMessage(req.body || {});
+  res.json(result);
+});
+
 app.listen(PORT, () => {
   console.log(`${config.botName} ONLINE`);
   console.log(`Developer: ${config.developer}`);
