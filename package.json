@@ -1,12 +1,14 @@
+
 {
-  "name": "tiktok-goat-bot",
+  "name": "tiktok-ego-bot",
   "version": "1.0.0",
-  "description": "TikTok Goat Bot - Hamim Developer",
+  "description": "TIKTOK EGO BOT - Hamim Developer",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "axios": "^1.7.9"
   }
 }
