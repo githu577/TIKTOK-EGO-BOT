@@ -4,7 +4,7 @@ const botConfig = require("./config");
 
 const config = {
   name: "baby",
-  version: "1.0.0",
+  version: "1.0.1",
   author: "Hamim Developer",
   description: "EGO AI Conversation System",
   category: "ai"
@@ -26,7 +26,7 @@ async function onChat({ message, userID, userName }) {
   if (!message || !userID) return null;
 
   const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return "EGO AI সেটআপ হয়নি!";
+  if (!apiKey) return "GROQ_API_KEY পাওয়া যায়নি!";
 
   const history = conversations.get(userID) || [];
 
@@ -51,19 +51,27 @@ async function onChat({ message, userID, userName }) {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json"
-        }
+        },
+        timeout: 30000
       }
     );
 
-    const reply = response.data.choices[0].message.content;
+    const reply = response.data.choices?.[0]?.message?.content;
+
+    if (!reply) throw new Error("Groq returned an empty reply");
 
     history.push({ role: "assistant", content: reply });
     conversations.set(userID, history.slice(-12));
 
     return reply;
+
   } catch (error) {
-    console.error("[EGO AI ERROR]", error.message);
-    return "একটু সমস্যা হচ্ছে! আবার বলো। 😅";
+    console.error(
+      "[EGO AI ERROR]",
+      error.response?.data || error.message
+    );
+
+    return "AI-তে সমস্যা হচ্ছে! একটু পরে আবার বলো। 😅";
   }
 }
 
