@@ -2,6 +2,7 @@
 const express = require("express");
 const { onChat } = require("./baby");
 const { processMessage } = require("./messageHandler");
+const { handleWebhook } = require("./webhook");
 const config = require("./config");
 
 const app = express();
@@ -13,11 +14,7 @@ app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.header("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
-
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
@@ -37,7 +34,6 @@ app.get("/status", (req, res) => {
 app.post("/chat", async (req, res) => {
   try {
     const { message, userID, userName } = req.body || {};
-
     if (!message || !userID) {
       return res.status(400).json({
         success: false,
@@ -53,15 +49,22 @@ app.post("/chat", async (req, res) => {
 
     res.json({ success: Boolean(reply), reply });
   } catch (error) {
-    console.error(error.message);
+    console.error("[CHAT ERROR]", error.message);
     res.status(500).json({ success: false });
   }
 });
 
 app.post("/message", async (req, res) => {
-  const result = await processMessage(req.body || {});
-  res.json(result);
+  try {
+    const result = await processMessage(req.body || {});
+    res.json(result);
+  } catch (error) {
+    console.error("[MESSAGE ERROR]", error.message);
+    res.status(500).json({ success: false });
+  }
 });
+
+app.post("/webhook", handleWebhook);
 
 app.listen(PORT, () => {
   console.log(`${config.botName} ONLINE`);
